@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KaamConnect | Local Jobs</title>
+<style>
+:root{--green:#176b55;--dark:#123b32;--mint:#e5f4ec;--ink:#18352d;--muted:#6b7d75}
+*{box-sizing:border-box}body{margin:0;background:#f3f7f4;color:var(--ink);font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,var(--dark),var(--green));color:white;padding:26px 18px 30px}
+.wrap{max-width:950px;margin:auto;padding:0 16px}header h1{font-size:34px;margin:0 0 8px}header p{margin:0;color:#e1f4eb;line-height:1.5}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:14px 0}.btn,button{border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:white;font-weight:bold;cursor:pointer}
+nav button{background:white;color:var(--green);border:1px solid #d7e5dc}nav button.active{background:var(--green);color:white}
+main{max-width:950px;margin:0 auto;padding:0 16px 40px}.panel,.card{background:white;border:1px solid #e2ebe5;border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 5px 16px #173b2d0a}
+h2{margin:4px 0 14px}h3{margin:0 0 7px}.muted{color:var(--muted);font-size:13px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ccd9d0;border-radius:9px;margin:6px 0 13px;font:inherit;background:#fff}
+label{font-size:14px;font-weight:bold}textarea{min-height:80px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.badge{display:inline-block;background:var(--mint);color:#176044;border-radius:30px;padding:5px 10px;font-size:12px;font-weight:bold}
+.jobtitle{font-size:20px;font-weight:bold;color:var(--dark)}.hidden{display:none!important}.notice{padding:12px;border-radius:10px;background:#fff4d8;margin:10px 0}.success{background:#e3f5e9;color:#145b39}.danger{background:#ffe8e8;color:#8a2929}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+@media(max-width:600px){header h1{font-size:29px}.row{grid-template-columns:1fr}nav button{flex:1}}
+</style></head>
+<body>
+<header><div class="wrap"><span class="badge">LOCAL WORK • REAL OPPORTUNITIES</span><h1>🤝 KaamConnect</h1><p>Connecting daily-wage workers with local job opportunities through skills, trust and simple technology.</p></div></header>
+<main>
+<nav id="nav"></nav><div id="app"></div>
+</main><footer>KaamConnect • Community Project Prototype</footer>
+<script>
+const get=(k,d=[])=>JSON.parse(localStorage.getItem("kc_"+k)||JSON.stringify(d));
+const put=(k,v)=>localStorage.setItem("kc_"+k,JSON.stringify(v));
+let users=get("users"),jobs=get("jobs"),apps=get("apps"),current=get("session",null);
+const app=document.getElementById("app"),nav=document.getElementById("nav");
+let page="Home";
+function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function notify(t,ok=false){let n=document.getElementById("notice");if(n){n.textContent=t;n.className="notice "+(ok?"success":"");}}
+function save(){put("users",users);put("jobs",jobs);put("apps",apps)}
+function draw(){
+nav.innerHTML="";
+let pages=current?(current.role==="worker"?["Dashboard","Browse jobs"]:["Dashboard","Post a job"]):["Home","Login","Register"];
+if(!pages.includes(page))page=pages[0];
+pages.forEach(p=>{let b=document.createElement("button");b.textContent=p;b.className=page===p?"active":"";b.onclick=()=>{page=p;draw()};nav.appendChild(b)});
+if(current){let b=document.createElement("button");b.textContent="Log out";b.onclick=()=>{current=null;put("session",null);page="Home";draw()};nav.appendChild(b)}
+let out="";
+if(!current&&page==="Home")out=`<section class="panel"><h2>Find work. Find workers.</h2><p>KaamConnect brings workers and employers together in one simple local platform.</p><div class="row"><div class="card"><h3>👷 For Workers</h3><p>Create a profile, list your skills, browse jobs and apply.</p></div><div class="card"><h3>🏢 For Employers</h3><p>Post vacancies, view applicants and select suitable workers.</p></div></div><div class="card"><h3>🎯 Skill-based matching</h3><p>See a match percentage based on the skills entered by workers and employers.</p></div><button onclick="page='Register';draw()">Get started</button></section>`;
+if(!current&&page==="Register")out=`<section class="panel"><h2>Create account</h2><div id="notice"></div><form id="reg"><label>Full name</label><input name="name" required><label>Email</label><input name="email" type="email" required><label>Phone number</label><input name="phone"><label>Location</label><input name="location" placeholder="e.g. Mallathahalli, Bengaluru"><label>Register as</label><select name="role"><option value="worker">Worker</option><option value="employer">Employer</option></select><label>Password (minimum 6 characters)</label><input name="password" type="password" minlength="6" required><button>Create account</button></form></section>`;
+if(!current&&page==="Login")out=`<section class="panel"><h2>Welcome back</h2><div id="notice"></div><form id="login"><label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required><button>Login</button></form></section>`;
+if(current&&page==="Dashboard"&&current.role==="worker"){
+let mine=apps.filter(a=>a.worker===current.email);
+out=`<section class="panel"><h2>Welcome, ${esc(current.name)} 👋</h2><h3>Your worker profile</h3><div id="notice"></div><form id="profile"><label>Phone</label><input name="phone" value="${esc(current.phone)}"><label>Location</label><input name="location" value="${esc(current.location)}"><label>Skills (comma-separated)</label><input name="skills" value="${esc(current.skills)}" placeholder="painting, plumbing, cleaning"><label>Experience</label><textarea name="experience">${esc(current.experience)}</textarea><label>Availability</label><select name="availability"><option ${current.availability!=="Not available"?"selected":""}>Available</option><option ${current.availability==="Not available"?"selected":""}>Not available</option></select><button>Save profile</button></form><h3>Your applications</h3>${mine.length?mine.map(a=>{let j=jobs.find(x=>x.id===a.job);return j?`<div class="card"><b>${esc(j.title)}</b><p class="muted">${esc(j.location)} • ${esc(j.wage)}</p>Status: <b>${esc(a.status)}</b></div>`:""}).join(""):"<p class='muted'>You have not applied for any jobs yet.</p>"}</section>`;
+}
+if(current&&page==="Dashboard"&&current.role==="employer"){
+let mine=jobs.filter(j=>j.owner===current.email);
+out=`<section class="panel"><h2>Welcome, ${esc(current.name)} 👋</h2><p>You have posted <b>${mine.length}</b> job(s).</p>${mine.length?mine.map(j=>`<div class="card"><div class="jobtitle">${esc(j.title)}</div><p class="muted">📍 ${esc(j.location)} • 💰 ${esc(j.wage)}</p><p>${esc(j.description)}</p><b>Required skills:</b> ${esc(j.skills)}<h3 style="margin-top:15px">Applicants</h3>${apps.filter(a=>a.job===j.id).map(a=>{let u=users.find(x=>x.email===a.worker);return `<div class="card"><b>${esc(u?.name||a.worker)}</b><p>${esc(u?.phone||"")} • ${esc(u?.location||"")}</p>Skills: ${esc(u?.skills||"")}<br>Message: ${esc(a.message)}<p>Status: <b>${esc(a.status)}</b></p><select id="s${a.id}"><option>Applied</option><option>Shortlisted</option><option>Selected</option><option>Rejected</option></select> <button onclick="statusApp(${a.id})">Update status</button></div>`}).join("")||"<p class='muted'>No applications yet.</p>"}</div>`).join(""):"<p>No jobs posted yet. Choose Post a job to begin.</p>"}</section>`;
+}
+if(current&&page==="Post a job")out=`<section class="panel"><h2>Post a local job vacancy</h2><div id="notice"></div><form id="post"><label>Job title</label><input name="title" required placeholder="e.g. House painting worker"><label>Job description</label><textarea name="description" required></textarea><label>Required skills (comma-separated)</label><input name="skills" required placeholder="painting, wall preparation"><label>Work location</label><input name="location" required value="${esc(current.location)}"><label>Wage / payment</label><input name="wage" required placeholder="e.g. ₹800 per day"><label>Work type</label><select name="type"><option>Daily wage</option><option>Part-time</option><option>Full-time</option><option>Temporary</option></select><button>Publish job</button></form></section>`;
+if(current&&page==="Browse jobs"){
+let q="",loc="";out=`<section class="panel"><h2>Find jobs matching your skills</h2><label>Search by title, skill or location</label><input id="q" placeholder="Search jobs"><label>Filter by location</label><input id="loc" placeholder="Enter area"><div id="joblist"></div></section>`;
+}
+app.innerHTML=out;
+if(!current&&page==="Register")document.getElementById("reg").onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));d.email=d.email.toLowerCase().trim();if(users.some(u=>u.email===d.email)){notify("This email is already registered.");return}users.push({...d,skills:"",experience:"",availability:"Available"});save();notify("Account created. Please log in.",true)};
+if(!current&&page==="Login")document.getElementById("login").onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target)),u=users.find(x=>x.email===d.email.toLowerCase().trim()&&x.password===d.password);if(!u){notify("Incorrect email or password.");return}current=u;put("session",current);page="Dashboard";draw()};
+if(current&&page==="Dashboard"&&current.role==="worker")document.getElementById("profile").onsubmit=e=>{e.preventDefault();Object.assign(current,Object.fromEntries(new FormData(e.target)));users=users.map(u=>u.email===current.email?current:u);put("session",current);save();notify("Profile updated.",true)};
+if(current&&page==="Post a job")document.getElementById("post").onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));jobs.unshift({...d,id:Date.now(),owner:current.email});save();notify("Job published successfully.",true);e.target.reset()};
+if(current&&page==="Browse jobs"){const render=()=>{let q=document.getElementById("q").value.toLowerCase(),loc=document.getElementById("loc").value.toLowerCase();let list=jobs.filter(j=>(j.title+" "+j.description+" "+j.skills+" "+j.location).toLowerCase().includes(q)&&j.location.toLowerCase().includes(loc));document.getElementById("joblist").innerHTML=list.length?list.map(j=>{let have=(current.skills||"").toLowerCase().split(",").map(x=>x.trim()),need=j.skills.toLowerCase().split(",").map(x=>x.trim()),score=need.length?Math.round(100*need.filter(x=>have.includes(x)).length/need.length):0,done=apps.some(a=>a.job===j.id&&a.worker===current.email);return `<div class="card"><div class="jobtitle">${esc(j.title)}</div><p class="muted">📍 ${esc(j.location)} • 💰 ${esc(j.wage)} • ${esc(j.type)}</p><p>${esc(j.description)}</p><b>Required skills:</b> ${esc(j.skills)}<p><b>Skill match: ${score}%</b></p>${done?"<span class='badge'>Already applied</span>":`<input id="m${j.id}" placeholder="Short message to employer (optional)"><button onclick="applyJob(${j.id})">Apply for this job</button>`}</div>`}).join(""):"<p class='muted'>No matching jobs found.</p>"};document.getElementById("q").oninput=render;document.getElementById("loc").oninput=render;render()}
+}
+function applyJob(id){apps.push({id:Date.now(),job:id,worker:current.email,message:document.getElementById("m"+id).value,status:"Applied"});put("apps",apps);draw();notify("Application submitted successfully.",true)}
+function statusApp(id){let a=apps.find(x=>x.id===id);a.status=document.getElementById("s"+id).value;put("apps",apps);draw()}
+draw();
+</script></body></html>
